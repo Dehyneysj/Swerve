@@ -36,6 +36,9 @@ public:
   static constexpr size_t kEscapePresses = 5;
   static constexpr double kEscapeWindow = 2.0;
 
+  //! Seconds on a clock that never jumps, for every \c now below
+  static double clock();
+
   //! Set once the server has accepted us; the pointer then starts on another computer
   void setConnected(bool connected);
   void setPointerHere(bool here);

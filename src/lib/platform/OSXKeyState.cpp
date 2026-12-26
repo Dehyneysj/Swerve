@@ -668,6 +668,7 @@ void OSXKeyState::postKeyboardKey(CGKeyCode virtualKey, bool keyDown)
   CGEventRef event = CGEventCreateKeyboardEvent(nullptr, virtualKey, keyDown);
   if (event) {
     CGEventSetFlags(event, getKeyboardEventFlags());
+    CGEventSetIntegerValueField(event, kCGEventSourceUserData, kSwerveInputTag);
     CGEventPost(kCGHIDEventTap, event);
     CFRelease(event);
   } else {

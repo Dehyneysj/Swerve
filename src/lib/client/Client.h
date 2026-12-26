@@ -17,6 +17,7 @@
 #include "net/NetworkAddress.h"
 
 #include <climits>
+#include <memory>
 #include <string>
 
 class Event;
@@ -24,6 +25,7 @@ class EventQueueTimer;
 namespace deskflow {
 class Computer;
 }
+class KeyCapture;
 class ServerProxy;
 class IDataSocket;
 class ISocketFactory;
@@ -227,6 +229,7 @@ private:
   deskflow::IStream *m_stream = nullptr;
   EventQueueTimer *m_timer = nullptr;
   ServerProxy *m_server = nullptr;
+  std::unique_ptr<KeyCapture> m_keyCapture;
   bool m_ready = false;
   bool m_active = false;
   bool m_suspended = false;

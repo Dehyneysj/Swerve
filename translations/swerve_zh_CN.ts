@@ -587,6 +587,10 @@ Do you want to connect to the server?
         <translation>&lt;p&gt;连接到服务器“%1”失败。&lt;/p&gt;&lt;p&gt;一个同名的客户端已连接到服务器。&lt;/p&gt;请确保您使用的名称唯一，且只有一个客户端进程实例在运行。&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>%1 has a password box open, so typing stays on this computer. Close it to type on the other one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>View &amp;Help</source>
         <translation type="unfinished">查看帮助(&amp;H)</translation>
     </message>
@@ -906,6 +910,12 @@ Additionally, check you are able to %1 the server config file: %2</source>
     <message>
         <source>%1 is already running</source>
         <translation>%1 已经在运行中</translation>
+    </message>
+    <message>
+        <source>%1 needs permission to use the keyboard and mouse.
+
+Open System Settings, Privacy &amp; Security, Accessibility and turn on %1. Then open %1 again.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Alt</source>

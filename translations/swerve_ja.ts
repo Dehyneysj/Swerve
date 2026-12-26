@@ -587,6 +587,10 @@ Do you want to connect to the server?
         <translation>&lt;p&gt;サーバー &apos;%1&apos; への接続に失敗しました。&lt;/p&gt;&lt;p&gt;同じ名前のクライアントがサーバーに接続済です。&lt;/p&gt;&lt;p&gt;名前の重複がないことと、クライアントプロセスが多重起動していない事を確認してください。&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>%1 has a password box open, so typing stays on this computer. Close it to type on the other one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>View &amp;Help</source>
         <translation>ヘルプを表示(&amp;H)</translation>
     </message>
@@ -906,6 +910,12 @@ Additionally, check you are able to %1 the server config file: %2</source>
     <message>
         <source>%1 is already running</source>
         <translation>%1 は既に起動中です</translation>
+    </message>
+    <message>
+        <source>%1 needs permission to use the keyboard and mouse.
+
+Open System Settings, Privacy &amp; Security, Accessibility and turn on %1. Then open %1 again.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Alt</source>

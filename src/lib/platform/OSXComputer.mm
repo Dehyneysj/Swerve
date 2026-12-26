@@ -22,6 +22,7 @@
 #include "deskflow/Clipboard.h"
 #include "deskflow/DisplayInvalidException.h"
 #include "deskflow/KeyMap.h"
+#include "deskflow/ipc/CoreIpc.h"
 #include "mt/CondVar.h"
 #include "mt/Lock.h"
 #include "mt/Mutex.h"
@@ -35,6 +36,8 @@
 
 #include <AppKit/NSEvent.h>
 #include <AvailabilityMacros.h>
+#include <Carbon/Carbon.h>
+#include <IOKit/hidsystem/IOLLEvent.h>
 #include <IOKit/hidsystem/event_status_driver.h>
 #include <dispatch/dispatch.h>
 #include <libproc.h>
@@ -496,6 +499,7 @@ void OSXComputer::postMouseEvent(CGPoint &pos) const
   CGEventSetDoubleValueField(event, kCGMouseEventDeltaX, deltaFX);
   CGEventSetDoubleValueField(event, kCGMouseEventDeltaY, deltaFY);
 
+  CGEventSetIntegerValueField(event, kCGEventSourceUserData, kSwerveInputTag);
   CGEventPost(kCGHIDEventTap, event);
 
   CFRelease(event);
@@ -579,6 +583,7 @@ void OSXComputer::fakeMouseButton(ButtonID id, bool press)
   CGEventSetFlags(event, modifiers);
 
   m_buttonState.set(index, state);
+  CGEventSetIntegerValueField(event, kCGEventSourceUserData, kSwerveInputTag);
   CGEventPost(kCGHIDEventTap, event);
 
   CFRelease(event);
@@ -636,6 +641,7 @@ void OSXComputer::fakeMouseWheel(ScrollDelta delta) const
     CGEventFlags modifiers = m_keyState->getModifierStateAsOSXFlags();
     CGEventSetFlags(scrollEvent, modifiers);
 
+    CGEventSetIntegerValueField(scrollEvent, kCGEventSourceUserData, kSwerveInputTag);
     CGEventPost(kCGHIDEventTap, scrollEvent);
     CFRelease(scrollEvent);
   }
@@ -694,7 +700,11 @@ void OSXComputer::enable()
   m_events->addHandler(EventTypes::Timer, m_clipboardTimer, [this](const auto &) { checkClipboards(); });
 
   m_axTimer = m_events->newTimer(1.0, nullptr);
-  m_events->addHandler(EventTypes::Timer, m_axTimer, [this](const auto &) { checkAXPermissions(); });
+  m_events->addHandler(EventTypes::Timer, m_axTimer, [this](const auto &) {
+    if (checkAXPermissions() && !m_isPrimary) {
+      reportSecureInput();
+    }
+  });
 
   if (m_isPrimary) {
     // FIXME -- start watching jump zones
@@ -712,9 +722,8 @@ void OSXComputer::enable()
     // warp the mouse to the cursor center
     fakeMouseMove(m_xCenter, m_yCenter);
 
-    // there may be a better way to do this, but we register an event handler even if we're
-    // not on the primary display (acting as a client). This way, if a local event comes in
-    // (either keyboard or mouse), we can make sure to show the cursor if we've hidden it.
+    // watch this computer's own keyboard, so that its keys can be sent to the server
+    // while the pointer is there.
     m_eventTapPort = CGEventTapCreate(
         kCGHIDEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, kCGEventMaskForAllEvents,
         handleCGInputEventSecondary, this
@@ -1656,21 +1665,126 @@ bool OSXComputer::HotKeyItem::operator<(const HotKeyItem &x) const
 CGEventRef
 OSXComputer::handleCGInputEventSecondary(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon)
 {
-  // this fix is really screwing with the correct show/hide behavior. it
-  // should be tested better before reintroducing.
-  return event;
+  auto *computer = static_cast<OSXComputer *>(refcon);
 
-  OSXComputer *computer = (OSXComputer *)refcon;
-  if (computer->m_cursorHidden && type == kCGEventMouseMoved) {
+  switch (type) {
+  case kCGEventKeyDown:
+  case kCGEventKeyUp:
+  case kCGEventFlagsChanged:
+    // what the server types here must never be sent back to it
+    if (CGEventGetIntegerValueField(event, kCGEventSourceUserData) == kSwerveInputTag) {
+      return event;
+    }
+    return computer->captureKey(type, event) ? nullptr : event;
 
-    CGPoint pos = CGEventGetLocation(event);
-    if (pos.x != computer->m_xCenter || pos.y != computer->m_yCenter) {
+  case kCGEventTapDisabledByTimeout:
+  case kCGEventTapDisabledByUserInput:
+    if (AXIsProcessTrusted()) {
+      LOG_INFO("quartz event tap was disabled, re-enabling");
+      CGEventTapEnable(computer->m_eventTapPort, true);
+    }
+    return event;
 
-      LOG_DEBUG("show cursor on secondary, type=%d pos=%d,%d", type, pos.x, pos.y);
-      computer->showCursor();
+  default:
+    return event;
+  }
+}
+
+bool OSXComputer::captureKey(CGEventType type, CGEventRef event)
+{
+  using enum CaptureGate::Route;
+
+  struct ModifierKey
+  {
+    uint32_t m_virtualKey;
+    CGEventFlags m_flag;
+    KeyID m_id;
+  };
+  static const ModifierKey s_modifierKeys[] = {
+      {kVK_Shift, NX_DEVICELSHIFTKEYMASK, kKeyShift_L},     {kVK_RightShift, NX_DEVICERSHIFTKEYMASK, kKeyShift_R},
+      {kVK_Control, NX_DEVICELCTLKEYMASK, kKeyControl_L},   {kVK_RightControl, NX_DEVICERCTLKEYMASK, kKeyControl_R},
+      {kVK_Option, NX_DEVICELALTKEYMASK, kKeyAlt_L},        {kVK_RightOption, NX_DEVICERALTKEYMASK, kKeyAlt_R},
+      {kVK_Command, NX_DEVICELCMDKEYMASK, kKeySuper_L},     {kVK_RightCommand, NX_DEVICERCMDKEYMASK, kKeySuper_R},
+  };
+
+  const auto virtualKey = static_cast<uint32_t>(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
+  const auto button = OSXKeyState::mapVirtualKeyToKeyButton(virtualKey);
+  const auto flags = CGEventGetFlags(event);
+  const auto now = CaptureGate::clock();
+
+  // the num lock flag only means that the key is on the keypad or is an arrow
+  KeyModifierMask mask = m_keyState->mapModifiersFromOSX(static_cast<uint32_t>(flags)) & ~KeyModifierNumLock;
+
+  const auto report = [this, button, &mask](EventTypes eventType, KeyID id) {
+    m_events->addEvent(Event(eventType, getEventTarget(), IKeyState::KeyInfo::alloc(id, mask, button, 1)));
+  };
+
+  if (type == kCGEventFlagsChanged) {
+    if (virtualKey == kVK_CapsLock) {
+      // reported once for each press, so there is no release to wait for
+      const bool remote = m_captureGate.keyDown(button, false, false, now) == Remote;
+      m_captureGate.keyUp(button);
+      if (remote) {
+        report(EventTypes::KeyStateKeyDown, kKeyCapsLock);
+        report(EventTypes::KeyStateKeyUp, kKeyCapsLock);
+      }
+      return remote;
+    }
+
+    for (const auto &key : s_modifierKeys) {
+      if (key.m_virtualKey != virtualKey) {
+        continue;
+      }
+      const bool down = (flags & key.m_flag) != 0;
+      const auto route = down ? m_captureGate.keyDown(button, false, false, now) : m_captureGate.keyUp(button);
+      if (route == Remote) {
+        report(down ? EventTypes::KeyStateKeyDown : EventTypes::KeyStateKeyUp, key.m_id);
+      }
+      return route == Remote;
+    }
+
+    // for example the globe key, which means nothing to other computers
+    return false;
+  }
+
+  if (type == kCGEventKeyUp) {
+    const bool remote = m_captureGate.keyUp(button) == Remote;
+    if (remote) {
+      report(EventTypes::KeyStateKeyUp, kKeyNone);
+    }
+    return remote;
+  }
+
+  const bool isRepeat = CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat) != 0;
+  if (m_captureGate.keyDown(button, virtualKey == kVK_Escape, isRepeat, now) == Local) {
+    return false;
+  }
+
+  OSXKeyState::KeyIDs ids;
+  KeyModifierMask mappedMask = 0;
+  if (m_keyState->mapKeyFromEvent(ids, &mappedMask, event) != 0) {
+    // option is making a symbol, so super must not turn it into a shortcut (see onKey)
+    if ((mappedMask & KeyModifierAltGr) != 0) {
+      mask &= ~KeyModifierSuper;
+    }
+    for (const auto id : ids) {
+      report(isRepeat ? EventTypes::KeyStateKeyRepeat : EventTypes::KeyStateKeyDown, id);
     }
   }
-  return event;
+  return true;
+}
+
+void OSXComputer::reportSecureInput()
+{
+  // while an app has a password box open macOS hides the keyboard from everyone else
+  const auto app = m_captureGate.isCapturing(CaptureGate::clock()) ? getSecureInputApp() : std::string();
+  if (app != m_secureInputApp) {
+    m_secureInputApp = app;
+    if (!app.empty()) {
+      LOG_WARN("application \"%s\" is blocking the keyboard", app.c_str());
+      ipcSendToClient("keyboardBlocked", QString::fromStdString(app));
+    }
+  }
 }
 
 // Quartz event tap support

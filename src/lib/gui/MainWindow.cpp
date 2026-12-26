@@ -285,6 +285,7 @@ void MainWindow::connectSlots()
   connect(&m_coreProcess, &CoreProcess::connectionRefused, this, &MainWindow::handleConnectionRefused);
   connect(&m_coreProcess, &CoreProcess::retryIn, this, &MainWindow::updateTimeoutDelay);
   connect(&m_coreProcess, &CoreProcess::peerFingerprint, this, &MainWindow::handlePeerFingerprint);
+  connect(&m_coreProcess, &CoreProcess::keyboardBlocked, this, &MainWindow::handleKeyboardBlocked);
   connect(&m_coreProcess, &CoreProcess::missingKeyboardLayouts, this, &MainWindow::handleMissingKeyboardLayouts);
 
   connect(ui->btnToggleCore, &QPushButton::clicked, m_actionStartCore, &QAction::trigger, Qt::UniqueConnection);
@@ -873,6 +874,15 @@ void MainWindow::handleMissingKeyboardLayouts(const QString &layouts)
   if (checkBox->isChecked()) {
     Settings::setValue(Settings::Gui::IgnoreMissingKeyboardLayouts, true);
   }
+}
+
+void MainWindow::handleKeyboardBlocked(const QString &app)
+{
+  m_trayIcon->showMessage(
+      kAppName,
+      tr("%1 has a password box open, so typing stays on this computer. Close it to type on the other one.").arg(app),
+      QSystemTrayIcon::Warning
+  );
 }
 
 void MainWindow::handlePeerFingerprint(const QString &fingerprint)

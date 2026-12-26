@@ -6,6 +6,13 @@
 
 #include "deskflow/CaptureGate.h"
 
+#include <chrono>
+
+double CaptureGate::clock()
+{
+  return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
 void CaptureGate::setConnected(bool connected)
 {
   std::scoped_lock lock(m_mutex);

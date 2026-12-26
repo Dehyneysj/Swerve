@@ -141,6 +141,13 @@ int main(int argc, char *argv[])
   }
 
   if (!checkMacAssistiveDevices()) {
+    QMessageBox::information(
+        nullptr, kAppName,
+        QObject::tr("%1 needs permission to use the keyboard and mouse.\n\n"
+                    "Open System Settings, Privacy & Security, Accessibility and turn on %1. "
+                    "Then open %1 again.")
+            .arg(kAppName)
+    );
     return 1;
   }
 #endif

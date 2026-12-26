@@ -461,6 +461,11 @@ void Computer::leaveSecondary()
   m_computer->fakeAllKeysUp();
 }
 
+CaptureGate *Computer::captureGate() const
+{
+  return m_computer->captureGate();
+}
+
 std::string Computer::getSecureInputApp() const
 {
   return m_computer->getSecureInputApp();

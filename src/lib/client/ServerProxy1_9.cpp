@@ -24,3 +24,16 @@ void ServerProxy1_9::sendKeyUp(KeyID id, KeyModifierMask mask, KeyButton button)
 {
   ProtocolUtil::writef(getStream(), kMsgDKeyUp, id, mask, button);
 }
+
+void ServerProxy1_9::setContactHandler(std::function<void()> handler)
+{
+  m_contactHandler = std::move(handler);
+}
+
+ServerProxy::ConnectionResult ServerProxy1_9::parseMessage(const uint8_t *code)
+{
+  if (m_contactHandler) {
+    m_contactHandler();
+  }
+  return ServerProxy1_8::parseMessage(code);
+}

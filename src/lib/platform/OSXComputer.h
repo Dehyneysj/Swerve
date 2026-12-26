@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "deskflow/CaptureGate.h"
 #include "deskflow/PlatformComputer.h"
 #include "platform/OSXClipboard.h"
 #include "platform/OSXPowerManager.h"
@@ -94,6 +95,10 @@ public:
   void setSequenceNumber(uint32_t) override;
   bool isPrimary() const override;
   std::string getSecureInputApp() const override;
+  CaptureGate *captureGate() override
+  {
+    return m_isPrimary ? nullptr : &m_captureGate;
+  }
 
   void waitForCarbonLoop() const;
 
@@ -159,6 +164,13 @@ private:
   void handleConfirmSleep(const Event &event);
 
   bool checkAXPermissions();
+
+  // Client only: offer a key typed on this computer to the server.
+  // Returns true if it was sent and must be hidden from this computer.
+  bool captureKey(CGEventType type, CGEventRef event);
+
+  // Client only: tell the user when an app stops the keyboard from being sent
+  void reportSecureInput();
 
   // global hotkey operating mode
   static bool isGlobalHotKeyOperatingModeAvailable();
@@ -254,6 +266,8 @@ private:
 
   // keyboard stuff
   OSXKeyState *m_keyState;
+  CaptureGate m_captureGate;
+  std::string m_secureInputApp;
 
   // clipboards
   OSXClipboard m_pasteboard;

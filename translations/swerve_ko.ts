@@ -587,6 +587,10 @@ Do you want to connect to the server?
         <translation>&lt;p&gt;서버 &apos;%1&apos;에 연결하지 못했습니다.&lt;/p&gt;&lt;p&gt;같은 이름의 클라이언트가 이미 서버에 연결되어 있습니다.&lt;/p&gt;&lt;p&gt;고유한 이름을 사용하고, 클라이언트 프로세스가 하나만 실행 중인지 확인하세요.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>%1 has a password box open, so typing stays on this computer. Close it to type on the other one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>View &amp;Help</source>
         <translation type="unfinished">도움말 보기(&amp;H)</translation>
     </message>
@@ -904,6 +908,12 @@ Additionally, check you are able to %1 the server config file: %2</source>
     <message>
         <source>%1 is already running</source>
         <translation>%1이(가) 이미 실행 중입니다</translation>
+    </message>
+    <message>
+        <source>%1 needs permission to use the keyboard and mouse.
+
+Open System Settings, Privacy &amp; Security, Accessibility and turn on %1. Then open %1 again.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Alt</source>

@@ -64,13 +64,16 @@ jobs:
           qt-version: ${{ matrix.target.qt-version }}
           vcpkg-triplet: ${{ matrix.target.vcpkg-triplet }}
 
-      - name: Configure
+      - name: Choose version label
         shell: bash
         run: |
           label=test-${GITHUB_SHA::7}
-          [[ "$GITHUB_REF" == refs/tags/swerve-v* ]] && label=${GITHUB_REF#refs/tags/swerve-v}
-          cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_TESTS=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
-            ${{ matrix.target.config-args }} ${{ steps.get-deps.outputs.vcpkg-cmake-config }} -DPACKAGE_VERSION_LABEL="$label"
+          if [[ "$GITHUB_REF" == refs/tags/swerve-v* ]]; then label=${GITHUB_REF#refs/tags/swerve-v}; fi
+          echo "VERSION_LABEL=$label" >> "$GITHUB_ENV"
+
+      # Uses each system's own shell: bash would eat the backslashes in Windows paths.
+      - name: Configure
+        run: cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_TESTS=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=ON ${{ matrix.target.config-args }} ${{ steps.get-deps.outputs.vcpkg-cmake-config }} -DPACKAGE_VERSION_LABEL="${{ env.VERSION_LABEL }}"
 
       - name: Build
         shell: bash

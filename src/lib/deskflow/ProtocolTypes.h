@@ -73,11 +73,12 @@ static const uint32_t kMaxHelloLength = 1024;
  * Time between kMsgCKeepAlive messages sent by the server.
  * A non-positive value disables keep-alives.
  * This is the default rate that can be overridden using options.
+ * Must stay well under CaptureGate::kContactLost, which relies on it.
  *
  * @see kMsgCKeepAlive
  * @since Protocol version 1.3
  */
-static const double kKeepAliveRate = 3.0;
+static const double kKeepAliveRate = 1.0;
 
 /**
  * @brief Keep-alive timeout threshold
@@ -89,7 +90,7 @@ static const double kKeepAliveRate = 3.0;
  * @see kMsgCKeepAlive
  * @since Protocol version 1.3
  */
-static const double kKeepAlivesUntilDeath = 3.0;
+static const double kKeepAlivesUntilDeath = 9.0;
 
 /**
  * @brief Obsolete heartbeat rate (deprecated)

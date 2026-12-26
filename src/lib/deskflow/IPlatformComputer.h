@@ -15,6 +15,7 @@
 #include "deskflow/ISecondaryComputer.h"
 #include "deskflow/OptionTypes.h"
 
+class CaptureGate;
 class IClipboard;
 
 //! Computer interface
@@ -144,6 +145,16 @@ public:
   Return true iff this computer is a primary computer.
   */
   virtual bool isPrimary() const = 0;
+
+  //! Get the gate for this computer's own keyboard
+  /*!
+  Returns nullptr if the platform cannot send its own keyboard to the server.
+  If it can, a client reports captured keys as \c KeyState events.
+  */
+  virtual CaptureGate *captureGate()
+  {
+    return nullptr;
+  }
 
   //@}
   // IKeyState overrides

@@ -11,6 +11,7 @@
 #include "arch/Arch.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
+#include "client/KeyCapture.h"
 #include "client/ServerProxy.h"
 #include "client/ServerProxy1_7.h"
 #include "client/ServerProxy1_8.h"
@@ -18,6 +19,7 @@
 #include "common/NetworkProtocol.h"
 #include "common/Settings.h"
 #include "deskflow/Clipboard.h"
+#include "deskflow/CaptureGate.h"
 #include "deskflow/Computer.h"
 #include "deskflow/DeskflowException.h"
 #include "deskflow/IPlatformComputer.h"
@@ -171,6 +173,10 @@ void Client::handshakeComplete()
 {
   m_ready = true;
   m_computer->enable();
+  auto *gate = m_computer->captureGate();
+  if (auto *server = dynamic_cast<ServerProxy1_9 *>(m_server); gate != nullptr && server != nullptr) {
+    m_keyCapture = std::make_unique<KeyCapture>(*gate, *server, getEventTarget(), m_events);
+  }
   if (m_relativeMouseMoves && !m_hasRelativeRestorePosition) {
     saveRelativeRestorePosition();
   }
@@ -220,6 +226,9 @@ void Client::getCursorPos(int32_t &x, int32_t &y) const
 void Client::enter(int32_t xAbs, int32_t yAbs, uint32_t, KeyModifierMask mask, bool)
 {
   m_active = true;
+  if (auto *gate = m_computer->captureGate()) {
+    gate->setPointerHere(true);
+  }
   if (m_relativeMouseMoves && m_hasRelativeRestorePosition) {
     xAbs = m_relativeRestoreX;
     yAbs = m_relativeRestoreY;
@@ -237,6 +246,9 @@ bool Client::leave()
   m_active = false;
 
   m_computer->leave();
+  if (auto *gate = m_computer->captureGate()) {
+    gate->setPointerHere(false);
+  }
 
   if (m_enableClipboard) {
     // send clipboards that we own and that have changed
@@ -544,6 +556,7 @@ void Client::cleanupConnection()
 void Client::cleanupComputer()
 {
   if (m_server != nullptr) {
+    m_keyCapture.reset();
     if (m_ready) {
       m_computer->disable();
       m_ready = false;

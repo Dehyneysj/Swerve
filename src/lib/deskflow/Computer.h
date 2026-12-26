@@ -15,6 +15,7 @@
 
 #include <string>
 
+class CaptureGate;
 class IClipboard;
 class IPlatformComputer;
 class IEventQueue;
@@ -217,6 +218,9 @@ public:
   alternative on other platforms
   */
   std::string getSecureInputApp() const;
+
+  //! Get the gate for this computer's own keyboard, or nullptr
+  CaptureGate *captureGate() const;
 
   //@}
   //! @name accessors

@@ -627,6 +627,10 @@ Do you want to connect to the server?
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 has a password box open, so typing stays on this computer. Close it to type on the other one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Invalid Computer Name</source>
         <translation type="unfinished"></translation>
     </message>
@@ -904,6 +908,12 @@ Además, verifique que puede %1 el archivo de configuración del servidor: %2</t
     <message>
         <source>%1 is already running</source>
         <translation type="unfinished">%1 ya se está ejecutando</translation>
+    </message>
+    <message>
+        <source>%1 needs permission to use the keyboard and mouse.
+
+Open System Settings, Privacy &amp; Security, Accessibility and turn on %1. Then open %1 again.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Alt</source>
