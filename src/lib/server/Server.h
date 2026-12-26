@@ -203,6 +203,25 @@ public:
 
   //@}
 
+  //! @name keys typed on a client's own keyboard
+  //@{
+
+  //! Send a client's key to whichever computer has the pointer
+  /*!
+  Dropped if the pointer is on \p from, because the key belongs there and
+  the client has already typed it.
+  */
+  void onRemoteKeyDown(
+      BaseClientProxy *from, KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang
+  );
+  void onRemoteKeyRepeat(
+      const BaseClientProxy *from, KeyID id, KeyModifierMask mask, int32_t count, KeyButton button,
+      const std::string &lang
+  );
+  void onRemoteKeyUp(const BaseClientProxy *from, KeyID id, KeyModifierMask mask, KeyButton button);
+
+  //@}
+
 private:
   // get canonical name of client
   std::string getName(const BaseClientProxy *) const;
@@ -357,6 +376,12 @@ private:
   void removeActiveClient(BaseClientProxy *);
   void removeOldClient(BaseClientProxy *);
 
+  // release every key that clients are holding down on another computer
+  void releaseRemoteKeys();
+
+  // release the keys \p client is holding, and forget those held on it
+  void removeRemoteKeys(const BaseClientProxy *client);
+
   // force the cursor off of \p client
   void forceLeaveClient(const BaseClientProxy *client);
 
@@ -412,6 +437,20 @@ private:
   using ClientSet = std::set<BaseClientProxy *>;
   ClientList m_clients;
   ClientSet m_clientSet;
+
+  // a key held down by a client's keyboard, and the computer it is down on
+  struct RemoteKey
+  {
+    BaseClientProxy *m_from;
+    BaseClientProxy *m_target;
+    KeyID m_id;
+    KeyModifierMask m_mask;
+    KeyButton m_button;
+  };
+  std::vector<RemoteKey> m_remoteKeys;
+
+  std::vector<RemoteKey>::iterator findRemoteKey(const BaseClientProxy *from, KeyButton button);
+  void releaseRemoteKey(const RemoteKey &key);
 
   // all old connections that we're waiting to hangup
   using OldClients = std::map<BaseClientProxy *, EventQueueTimer *>;

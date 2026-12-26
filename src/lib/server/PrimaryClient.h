@@ -65,6 +65,15 @@ public:
   */
   void fakeInputEnd();
 
+  //! Type a key that came from a client's keyboard
+  /*!
+  \c keyDown() and friends ignore their keys because the server's own keyboard
+  has already typed them here.  These really do press the key.
+  */
+  void injectKeyDown(KeyID key, KeyModifierMask mask, KeyButton button, const std::string &lang);
+  void injectKeyRepeat(KeyID key, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang);
+  void injectKeyUp(KeyID key, KeyModifierMask mask, KeyButton button);
+
   //@}
   //! @name accessors
   //@{

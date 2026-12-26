@@ -457,6 +457,9 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
   // since that's a waste of time we skip that and just warp the
   // mouse.
   if (m_active != dst) {
+    // a key held on a client's keyboard must not stay down on the computer we leave
+    releaseRemoteKeys();
+
     // leave active computer
     if (!m_active->leave()) {
       // cannot leave computer
@@ -1596,6 +1599,89 @@ void Server::onKeyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButto
   m_active->keyRepeat(id, mask, count, button, lang);
 }
 
+void Server::onRemoteKeyDown(
+    BaseClientProxy *from, KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang
+)
+{
+  assert(m_active != nullptr);
+
+  // a client that is being disconnected no longer has a say
+  if (m_active == from || !m_clientSet.contains(from)) {
+    return;
+  }
+
+  if (findRemoteKey(from, button) == m_remoteKeys.end()) {
+    m_remoteKeys.push_back({from, m_active, id, mask, button});
+  }
+
+  if (m_active == m_primaryClient) {
+    m_primaryClient->injectKeyDown(id, mask, button, lang);
+  } else {
+    m_active->keyDown(id, mask, button, lang);
+  }
+}
+
+void Server::onRemoteKeyRepeat(
+    const BaseClientProxy *from, KeyID id, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang
+)
+{
+  const auto key = findRemoteKey(from, button);
+  if (key == m_remoteKeys.end()) {
+    return;
+  }
+
+  if (key->m_target == m_primaryClient) {
+    m_primaryClient->injectKeyRepeat(id, mask, count, button, lang);
+  } else {
+    key->m_target->keyRepeat(id, mask, count, button, lang);
+  }
+}
+
+void Server::onRemoteKeyUp(const BaseClientProxy *from, KeyID id, KeyModifierMask mask, KeyButton button)
+{
+  const auto key = findRemoteKey(from, button);
+  if (key == m_remoteKeys.end()) {
+    return;
+  }
+
+  releaseRemoteKey({key->m_from, key->m_target, id, mask, button});
+  m_remoteKeys.erase(key);
+}
+
+std::vector<Server::RemoteKey>::iterator Server::findRemoteKey(const BaseClientProxy *from, KeyButton button)
+{
+  return std::ranges::find_if(m_remoteKeys, [from, button](const RemoteKey &key) {
+    return key.m_from == from && key.m_button == button;
+  });
+}
+
+void Server::releaseRemoteKey(const RemoteKey &key)
+{
+  if (key.m_target == m_primaryClient) {
+    m_primaryClient->injectKeyUp(key.m_id, key.m_mask, key.m_button);
+  } else {
+    key.m_target->keyUp(key.m_id, key.m_mask, key.m_button);
+  }
+}
+
+void Server::releaseRemoteKeys()
+{
+  for (const auto &key : m_remoteKeys) {
+    releaseRemoteKey(key);
+  }
+  m_remoteKeys.clear();
+}
+
+void Server::removeRemoteKeys(const BaseClientProxy *client)
+{
+  std::erase_if(m_remoteKeys, [this, client](const RemoteKey &key) {
+    if (key.m_from == client && key.m_target != client) {
+      releaseRemoteKey(key);
+    }
+    return key.m_from == client || key.m_target == client;
+  });
+}
+
 void Server::onMouseDown(ButtonID id)
 {
   LOG_VERBOSE("onMouseDown id=%d", id);
@@ -1934,6 +2020,8 @@ bool Server::removeClient(BaseClientProxy *client)
   if (i == m_clientSet.end()) {
     return false;
   }
+
+  removeRemoteKeys(client);
 
   // remove event handlers
   m_events->removeHandler(ComputerShapeChanged, client->getEventTarget());

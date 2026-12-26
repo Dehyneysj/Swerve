@@ -14,6 +14,7 @@
 #include "client/ServerProxy.h"
 #include "client/ServerProxy1_7.h"
 #include "client/ServerProxy1_8.h"
+#include "client/ServerProxy1_9.h"
 #include "common/NetworkProtocol.h"
 #include "common/Settings.h"
 #include "deskflow/Clipboard.h"
@@ -483,6 +484,9 @@ bool Client::setupComputer(int16_t protocolMinor)
   case 8:
     m_server = new ServerProxy1_8(this, m_stream, m_events);
     break;
+  case 9:
+    m_server = new ServerProxy1_9(this, m_stream, m_events);
+    break;
   default:
     break;
   }
@@ -693,14 +697,16 @@ void Client::handleHello()
     return;
   }
 
-  int16_t helloBackMinor = kProtocolMinorVersion;
-  if (serverMinor < kProtocolMinorVersion) {
-    helloBackMinor = serverMinor;
-    LOG_INFO(
-        "downgrading client protocol version from %d.%d to %d.%d", //
-        kProtocolMajorVersion, kProtocolMinorVersion, kProtocolMajorVersion, helloBackMinor
+  // an older or newer Swerve would connect but silently lose features such as
+  // this computer's keyboard, so ask for matching versions instead
+  if (serverMinor != kProtocolMinorVersion) {
+    LOG_WARN("server protocol version is %d.%d, not %d.%d", serverMajor, serverMinor, serverMajor, kProtocolMinorVersion);
+    refuseConnection(
+        deskflow::core::ConnectionRefusal::IncompatibleVersion, "both computers need the same version of Swerve"
     );
+    return;
   }
+  const int16_t helloBackMinor = kProtocolMinorVersion;
 
   // no proxy speaks the negotiated version, so hang up as incompatible rather than
   // talk a version the client does not implement, the same rule the server applies

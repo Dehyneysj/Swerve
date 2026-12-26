@@ -233,7 +233,6 @@ void Computer::keyDown(KeyID id, KeyModifierMask mask, KeyButton button, const s
 
 void Computer::keyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang)
 {
-  assert(!m_isPrimary);
   m_computer->fakeKeyRepeat(id, mask, count, button, lang);
 }
 

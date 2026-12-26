@@ -81,7 +81,7 @@
 // enable; <unused>
 #define DESKFLOW_MSG_FAKE_INPUT DESKFLOW_HOOK_LAST_MSG + 12
 
-static void send_keyboard_input(WORD wVk, WORD wScan, DWORD dwFlags)
+static void send_keyboard_input(WORD wVk, WORD wScan, DWORD dwFlags, ULONG_PTR tag = kSwerveInputTag)
 {
   INPUT inp;
   inp.type = INPUT_KEYBOARD;
@@ -89,7 +89,7 @@ static void send_keyboard_input(WORD wVk, WORD wScan, DWORD dwFlags)
   inp.ki.wScan = wScan;
   inp.ki.dwFlags = dwFlags & 0xF;
   inp.ki.time = 0;
-  inp.ki.dwExtraInfo = 0;
+  inp.ki.dwExtraInfo = tag;
   SendInput(1, &inp, sizeof(inp));
 }
 
@@ -776,8 +776,9 @@ void MSWindowsDesks::deskThread(const void *vdesk)
       break;
 
     case DESKFLOW_MSG_FAKE_INPUT:
+      // untagged: this is a signal the hook has to see
       send_keyboard_input(
-          DESKFLOW_HOOK_FAKE_INPUT_VIRTUAL_KEY, DESKFLOW_HOOK_FAKE_INPUT_SCANCODE, msg.wParam ? 0 : KEYEVENTF_KEYUP
+          DESKFLOW_HOOK_FAKE_INPUT_VIRTUAL_KEY, DESKFLOW_HOOK_FAKE_INPUT_SCANCODE, msg.wParam ? 0 : KEYEVENTF_KEYUP, 0
       );
       break;
     }

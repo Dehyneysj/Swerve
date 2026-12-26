@@ -166,6 +166,23 @@ void PrimaryClient::keyUp(KeyID key, KeyModifierMask mask, KeyButton button)
   }
 }
 
+void PrimaryClient::injectKeyDown(KeyID key, KeyModifierMask mask, KeyButton button, const std::string &lang)
+{
+  m_computer->keyDown(key, mask, button, lang);
+}
+
+void PrimaryClient::injectKeyRepeat(
+    KeyID key, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang
+)
+{
+  m_computer->keyRepeat(key, mask, count, button, lang);
+}
+
+void PrimaryClient::injectKeyUp(KeyID key, KeyModifierMask mask, KeyButton button)
+{
+  m_computer->keyUp(key, mask, button);
+}
+
 void PrimaryClient::mouseDown(ButtonID)
 {
   // ignore

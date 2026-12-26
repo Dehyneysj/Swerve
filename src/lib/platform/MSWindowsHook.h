@@ -25,6 +25,9 @@
 #define DESKFLOW_MSG_INPUT_LAST DESKFLOW_MSG_PRE_WARP
 #define DESKFLOW_HOOK_LAST_MSG DESKFLOW_MSG_DEBUG
 
+//! Marks keys that Swerve types itself, so its own hook lets them through unreported
+inline constexpr ULONG_PTR kSwerveInputTag = 0x53575256; // "SWRV"
+
 #define DESKFLOW_HOOK_FAKE_INPUT_VIRTUAL_KEY VK_CANCEL
 #define DESKFLOW_HOOK_FAKE_INPUT_SCANCODE 0
 

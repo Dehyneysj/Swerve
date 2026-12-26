@@ -482,8 +482,10 @@ static LRESULT CALLBACK keyboardLLHook(int code, WPARAM wParam, LPARAM lParam)
     // decode the message
     KBDLLHOOKSTRUCT *info = reinterpret_cast<KBDLLHOOKSTRUCT *>(lParam);
 
+    // on the server, keys typed for a client's keyboard must not be reported
+    // as the server's own or they would be sent out again
     bool const injected = info->flags & LLKHF_INJECTED;
-    if (!g_isPrimary && injected) {
+    if (injected && (!g_isPrimary || info->dwExtraInfo == kSwerveInputTag)) {
       return CallNextHookEx(g_keyboardLL, code, wParam, lParam);
     }
 

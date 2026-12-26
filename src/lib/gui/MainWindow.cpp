@@ -818,7 +818,8 @@ void MainWindow::handleUnrecognisedClient(const QString &clientName)
 
 void MainWindow::handleConnectionRefused(deskflow::core::ConnectionRefusal reason)
 {
-  if (reason != deskflow::core::ConnectionRefusal::AlreadyConnected)
+  using enum deskflow::core::ConnectionRefusal;
+  if (reason != AlreadyConnected && reason != IncompatibleVersion)
     return;
 
   if (!isVisible() || m_clientErrorVisible)
@@ -828,6 +829,17 @@ void MainWindow::handleConnectionRefused(deskflow::core::ConnectionRefusal reaso
   showAndActivate();
 
   const auto address = Settings::value(Settings::Client::RemoteHost).toString();
+  if (reason == IncompatibleVersion) {
+    QMessageBox::warning(
+        this, tr("%1 Connection Error").arg(kAppName),
+        tr("<p>Failed to connect to the server '%1'.</p>"
+           "<p>Both computers need the same version of %2.</p>")
+            .arg(address, kAppName)
+    );
+    m_clientErrorVisible = false;
+    return;
+  }
+
   QMessageBox::warning(
       this, tr("%1 Connection Error").arg(kAppName),
       tr("<p>Failed to connect to the server '%1'.</p>"

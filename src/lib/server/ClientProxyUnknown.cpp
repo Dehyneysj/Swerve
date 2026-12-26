@@ -23,6 +23,7 @@
 #include "server/ClientProxy1_6.h"
 #include "server/ClientProxy1_7.h"
 #include "server/ClientProxy1_8.h"
+#include "server/ClientProxy1_9.h"
 #include "server/Server.h"
 
 //
@@ -139,7 +140,9 @@ void ClientProxyUnknown::removeTimer()
 
 void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor)
 {
-  if (major == 1) {
+  // an older or newer Swerve would connect but silently lose features such as
+  // the client's keyboard, so ask for matching versions instead
+  if (major == kProtocolMajorVersion && minor == kProtocolMinorVersion) {
     switch (minor) {
     case 0:
       m_proxy = new ClientProxy1_0(name, m_stream, m_events);
@@ -175,6 +178,10 @@ void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor
 
     case 8:
       m_proxy = new ClientProxy1_8(name, m_stream, m_server, m_events);
+      break;
+
+    case 9:
+      m_proxy = new ClientProxy1_9(name, m_stream, m_server, m_events);
       break;
 
     default:
