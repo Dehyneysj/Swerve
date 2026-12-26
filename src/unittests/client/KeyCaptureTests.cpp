@@ -65,6 +65,24 @@ void KeyCaptureTests::initTestCase()
   static TestAppUtil appUtil;
 }
 
+void KeyCaptureTests::encryptedConnection_startsCapture()
+{
+  CaptureUnderTest test;
+  const auto capture = KeyCapture::start(&test.gate, &test.server, true, &test.keyTarget, &test.events);
+  QVERIFY(capture != nullptr);
+  test.gate.setPointerHere(false);
+  QVERIFY(test.gate.isCapturing(CaptureGate::clock()));
+}
+
+void KeyCaptureTests::unencryptedConnection_keepsKeyboardLocal()
+{
+  CaptureUnderTest test;
+  const auto capture = KeyCapture::start(&test.gate, &test.server, false, &test.keyTarget, &test.events);
+  QVERIFY(capture == nullptr);
+  test.gate.setPointerHere(false);
+  QVERIFY(!test.gate.isCapturing(CaptureGate::clock()));
+}
+
 void KeyCaptureTests::capturedKeys_areSentToServer()
 {
   CaptureUnderTest test;

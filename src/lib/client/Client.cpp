@@ -173,10 +173,8 @@ void Client::handshakeComplete()
 {
   m_ready = true;
   m_computer->enable();
-  auto *gate = m_computer->captureGate();
-  if (auto *server = dynamic_cast<ServerProxy1_9 *>(m_server); gate != nullptr && server != nullptr) {
-    m_keyCapture = std::make_unique<KeyCapture>(*gate, *server, getEventTarget(), m_events);
-  }
+  m_keyCapture =
+      KeyCapture::start(m_computer->captureGate(), m_server, m_useSecureNetwork, getEventTarget(), m_events);
   if (m_relativeMouseMoves && !m_hasRelativeRestorePosition) {
     saveRelativeRestorePosition();
   }

@@ -8,6 +8,7 @@
 
 #include "base/Event.h"
 #include "base/IEventQueue.h"
+#include "base/Log.h"
 #include "client/ServerProxy1_9.h"
 #include "deskflow/AppUtil.h"
 #include "deskflow/CaptureGate.h"
@@ -24,6 +25,20 @@ const IKeyState::KeyInfo &keyInfo(const Event &event)
 }
 
 } // namespace
+
+std::unique_ptr<KeyCapture>
+KeyCapture::start(CaptureGate *gate, ServerProxy *server, bool encrypted, void *keyTarget, IEventQueue *events)
+{
+  auto *proxy = dynamic_cast<ServerProxy1_9 *>(server);
+  if (gate == nullptr || proxy == nullptr) {
+    return nullptr;
+  }
+  if (!encrypted) {
+    LOG_WARN("this computer's keyboard stays on this computer: turn on TLS here and on the server to share it");
+    return nullptr;
+  }
+  return std::make_unique<KeyCapture>(*gate, *proxy, keyTarget, events);
+}
 
 KeyCapture::KeyCapture(CaptureGate &gate, ServerProxy1_9 &server, void *keyTarget, IEventQueue *events)
     : m_gate(gate),

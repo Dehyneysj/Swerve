@@ -17,6 +17,8 @@ class KeyCaptureTests : public QObject
 private Q_SLOTS:
   void initTestCase();
   void capturedKeys_areSentToServer();
+  void encryptedConnection_startsCapture();
+  void unencryptedConnection_keepsKeyboardLocal();
   void capture_startsAndStopsWithTheConnection();
   void serverMessages_keepCaptureAlive();
   void pointerReturns_heldKeysAreReleased();
