@@ -25,6 +25,8 @@ private Q_SLOTS:
   void checkCleanComputerName();
   void checkCleanComputerName_LongName();
   void checkClearState();
+  void swerveIdentity_doesNotOverlapDeskflow();
+  void updateCheck_isOffWithoutAsking();
 
 private:
   inline static const QString m_settingsPathTemp = QStringLiteral("tmp/test");

@@ -6,6 +6,8 @@
 
 #include "SettingsTests.h"
 
+#include "common/Constants.h"
+
 #include <QFile>
 #include <QSignalSpy>
 
@@ -109,6 +111,22 @@ void SettingsTests::checkClearState()
   Settings::clearState();
 
   QVERIFY(!Settings::value(Settings::Gui::WindowGeometry).toRect().isValid());
+}
+
+void SettingsTests::swerveIdentity_doesNotOverlapDeskflow()
+{
+  QCOMPARE(QString(kAppName), QStringLiteral("Swerve"));
+  QCOMPARE(QString(kAppId), QStringLiteral("swerve"));
+  QCOMPARE(QString(kRevFqdnName), QStringLiteral("io.github.dehyneysj.swerve"));
+  QCOMPARE(Settings::defaultValue(Settings::Core::Port).toInt(), 24810);
+}
+
+void SettingsTests::updateCheck_isOffWithoutAsking()
+{
+  // an invalid default makes the GUI ask, then contact Deskflow's update server
+  const auto value = Settings::defaultValue(Settings::Gui::AutoUpdateCheck);
+  QVERIFY(value.isValid());
+  QVERIFY(!value.toBool());
 }
 
 QTEST_MAIN(SettingsTests)

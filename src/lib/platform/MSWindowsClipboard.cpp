@@ -209,7 +209,7 @@ bool MSWindowsClipboard::isOwnedByDeskflow()
 {
   // create ownership format if we haven't yet
   if (s_ownershipFormat == 0) {
-    s_ownershipFormat = RegisterClipboardFormat(TEXT("Deskflow Ownership"));
+    s_ownershipFormat = RegisterClipboardFormat(TEXT("Swerve Ownership"));
   }
   return (IsClipboardFormatAvailable(getOwnershipFormat()) != 0);
 }
@@ -218,7 +218,7 @@ UINT MSWindowsClipboard::getOwnershipFormat()
 {
   // create ownership format if we haven't yet
   if (s_ownershipFormat == 0) {
-    s_ownershipFormat = RegisterClipboardFormat(TEXT("Deskflow Ownership"));
+    s_ownershipFormat = RegisterClipboardFormat(TEXT("Swerve Ownership"));
   }
 
   // return the format
