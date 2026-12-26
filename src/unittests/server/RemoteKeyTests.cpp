@@ -145,6 +145,7 @@ struct ServerUnderTest
     config.addComputer("laptop");
     config.addComputer("other");
     server = std::make_unique<Server>(config, &primary, &computer, &events);
+    server->setClientKeysAllowed(true);
   }
 
   template <typename Proxy = ClientProxy1_9> ConnectedClient connect(const std::string &name)
@@ -304,6 +305,19 @@ void RemoteKeyTests::serversOwnKeys_areNotDoubled()
   test.primary.keyDown(0x61, 0, 0x1e, "en");
   test.primary.keyRepeat(0x61, 0, 1, 0x1e, "en");
   test.primary.keyUp(0x61, 0, 0x1e);
+
+  QCOMPARE(test.typed, QStringList());
+}
+
+void RemoteKeyTests::unverifiedConnection_keysAreDropped()
+{
+  // without fingerprint checks anyone on the network could type on this computer
+  ServerUnderTest test;
+  test.server->setClientKeysAllowed(false);
+  const auto laptop = test.connect("laptop");
+
+  test.receive(laptop, kDown);
+  test.receive(laptop, kUp);
 
   QCOMPARE(test.typed, QStringList());
 }

@@ -187,6 +187,21 @@ void KeyStateTests::fakeKeyUp_buttonNotDown_returnsFalse()
   QVERIFY(!keyState.fakeKeyUp(0));
 }
 
+void KeyStateTests::fakeKeyUp_buttonOutOfRange_isReleasedOnce()
+{
+  // button numbers come from the network and can be larger than the key table
+  const KeyButton button = IKeyState::s_numButtons + kSharedButton;
+  MockEventQueue eventQueue;
+  deskflow::KeyMap keyMap;
+  buildTwoGroupKeyMap(keyMap, kLatinA, kThaiFoFan, kSharedButton);
+
+  RecordingKeyState keyState(&eventQueue, keyMap, {"en", "th"}, true);
+  keyState.fakeKeyDown(kLatinA, 0, button, "en");
+
+  QVERIFY(keyState.fakeKeyUp(button));
+  QVERIFY(!keyState.fakeKeyUp(button));
+}
+
 void KeyStateTests::isKeyDown_noKeysDown_returnsFalse()
 {
   MockEventQueue eventQueue;

@@ -206,6 +206,16 @@ public:
   //! @name keys typed on a client's own keyboard
   //@{
 
+  //! Let clients type on other computers
+  /*!
+  Off until told otherwise. Only allow it when clients have to prove who they
+  are, or anyone on the network could type here.
+  */
+  void setClientKeysAllowed(bool allowed)
+  {
+    m_clientKeysAllowed = allowed;
+  }
+
   //! Send a client's key to whichever computer has the pointer
   /*!
   Dropped if the pointer is on \p from, because the key belongs there and
@@ -448,6 +458,7 @@ private:
     KeyButton m_button;
   };
   std::vector<RemoteKey> m_remoteKeys;
+  bool m_clientKeysAllowed = false;
 
   std::vector<RemoteKey>::iterator findRemoteKey(const BaseClientProxy *from, KeyButton button);
   void releaseRemoteKey(const RemoteKey &key);

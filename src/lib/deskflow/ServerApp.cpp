@@ -440,19 +440,18 @@ void ServerApp::handleResume()
   }
 }
 
-ClientListener *ServerApp::openClientListener(const NetworkAddress &address)
+static SecurityLevel clientSecurityLevel()
 {
   using enum SecurityLevel;
-  auto securityLevel = PlainText;
-  if (Settings::value(Settings::Security::TlsEnabled).toBool()) {
-    if (Settings::value(Settings::Security::CheckPeers).toBool()) {
-      securityLevel = PeerAuth;
-    } else {
-      securityLevel = Encrypted;
-    }
+  if (!Settings::value(Settings::Security::TlsEnabled).toBool()) {
+    return PlainText;
   }
+  return Settings::value(Settings::Security::CheckPeers).toBool() ? PeerAuth : Encrypted;
+}
 
-  auto *listen = new ClientListener(getAddress(address), getSocketFactory(), getEvents(), securityLevel);
+ClientListener *ServerApp::openClientListener(const NetworkAddress &address)
+{
+  auto *listen = new ClientListener(getAddress(address), getSocketFactory(), getEvents(), clientSecurityLevel());
 
   getEvents()->addHandler(EventTypes::ClientListenerAccepted, listen, [this, listen](const auto &e) {
     handleClientConnected(e, listen);
@@ -464,6 +463,7 @@ ClientListener *ServerApp::openClientListener(const NetworkAddress &address)
 Server *ServerApp::openServer(ServerConfig &config, PrimaryClient *primaryClient)
 {
   auto *server = new Server(config, primaryClient, m_serverComputer, getEvents());
+  server->setClientKeysAllowed(clientSecurityLevel() == SecurityLevel::PeerAuth);
   try {
     getEvents()->addHandler(EventTypes::ServerComputerSwitched, server, [this](const auto &) {
       handleComputerSwitched();

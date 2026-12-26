@@ -1605,6 +1605,13 @@ void Server::onRemoteKeyDown(
 {
   assert(m_active != nullptr);
 
+  if (!m_clientKeysAllowed) {
+    LOG_WARN(
+        "ignored a key typed on \"%s\": turn on tls and client certificate checks to allow it", getName(from).c_str()
+    );
+    return;
+  }
+
   // a client that is being disconnected no longer has a say
   if (m_active == from || !m_clientSet.contains(from)) {
     return;

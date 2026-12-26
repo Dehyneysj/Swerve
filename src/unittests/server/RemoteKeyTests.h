@@ -26,6 +26,7 @@ private Q_SLOTS:
   void targetDisconnects_laterKeyUpIsIgnored();
   void version1_8Client_keysAreRejected();
   void serversOwnKeys_areNotDoubled();
+  void unverifiedConnection_keysAreDropped();
   void differentVersion_isRefused_data();
   void differentVersion_isRefused();
 
