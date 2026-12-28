@@ -21,7 +21,8 @@ runs:
           /tmp/swerve-dmg/Swerve.app/Contents/MacOS/swerve --version
           bash .github/actions/test-package/check-mac-signature.sh /tmp/swerve-dmg/Swerve.app
           bash .github/actions/test-package/check-mac-outside-code.sh /tmp/swerve-dmg/Swerve.app
-          hdiutil detach /tmp/swerve-dmg
+          # macOS can still be scanning the programs that just ran
+          hdiutil detach /tmp/swerve-dmg || { sleep 5; hdiutil detach -force /tmp/swerve-dmg; }
 
         elif [ "$RUNNER_OS" == "Windows" ]; then
           7z x build/swerve-*-portable.zip -otmp/swerve-pkg
