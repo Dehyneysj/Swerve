@@ -9,6 +9,7 @@
 #include "common/Constants.h"
 #include "common/ExitCodes.h"
 #include "common/I18N.h"
+#include "common/OutsideCode.h"
 #include "common/PlatformInfo.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
@@ -43,6 +44,10 @@ const static auto kHeader = QStringLiteral("%1: %2\n").arg(kAppName, kDisplayVer
 
 int main(int argc, char *argv[])
 {
+#if defined(Q_OS_MACOS)
+  deskflow::platform::refuseOutsideCode(argc, argv);
+#endif
+
   // Do not show ICC messages
 #if defined(Q_OS_UNIX) && defined(QT_DEBUG)
   // Fixes Fedora bug where qDebug() messages aren't printed.

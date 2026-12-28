@@ -14,6 +14,9 @@ app=$2
 entitlements=$(dirname "$0")/entitlements.plist
 sign() { codesign --force --options runtime --timestamp=none --sign "$identity" "$@"; }
 
+# This Qt plugin looks for OpenSSL outside the app. Qt uses the one for Apple's TLS instead.
+rm -f "$app/Contents/PlugIns/tls/libqopensslbackend.dylib"
+
 find "$app/Contents" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 | while IFS= read -r -d '' f; do sign "$f"; done
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
 sign "$sparkle/Versions/B/Autoupdate"

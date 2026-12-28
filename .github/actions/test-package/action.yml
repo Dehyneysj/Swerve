@@ -20,6 +20,7 @@ runs:
           /tmp/swerve-dmg/Swerve.app/Contents/MacOS/swerve-core --version
           /tmp/swerve-dmg/Swerve.app/Contents/MacOS/swerve --version
           bash .github/actions/test-package/check-mac-signature.sh /tmp/swerve-dmg/Swerve.app
+          bash .github/actions/test-package/check-mac-outside-code.sh /tmp/swerve-dmg/Swerve.app
           hdiutil detach /tmp/swerve-dmg
 
         elif [ "$RUNNER_OS" == "Windows" ]; then
