@@ -131,7 +131,7 @@ jobs:
           dmg=$(ls build/swerve-*.dmg | head -1)
           echo "Y" | hdiutil attach "$dmg" -nobrowse -mountpoint /tmp/swerve-update > /dev/null
           ditto -c -k --sequesterRsrc --keepParent /tmp/swerve-update/Swerve.app "${dmg%.dmg}.zip"
-          hdiutil detach /tmp/swerve-update
+          hdiutil detach /tmp/swerve-update || { sleep 5; hdiutil detach -force /tmp/swerve-update; }
 
       - name: Upload
         uses: actions/upload-artifact@v7
