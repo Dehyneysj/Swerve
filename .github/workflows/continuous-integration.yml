@@ -147,7 +147,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/swerve-v')
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: macos-15 # Sparkle's tool for signing the update lists needs a Mac
     timeout-minutes: 10
     permissions:
       contents: write
@@ -171,12 +171,24 @@ jobs:
           (umask 077; printf '%s\n' "$UPDATE_KEY" > "$key")
 
           # The key must match the one built into the app, or no copy could update.
+          export PATH="$(brew --prefix openssl@3)/bin:$PATH"
           public=$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | base64)
           grep -qF "set(UPDATE_PUBLIC_KEY \"$public\")" CMakeLists.txt
 
           python3 .github/scripts/make-appcasts.py "$version" packages docs/release-notes.md "$key" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
-          rm "$key"
+
+          # Macs refuse an update list that isn't signed.
+          curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-2.11.1.tar.xz
+          echo "d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98  $RUNNER_TEMP/sparkle.tar.xz" | shasum -a 256 -c
+          mkdir "$RUNNER_TEMP/sparkle"
+          tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
+          (umask 077; openssl pkey -in "$key" -outform DER | tail -c 32 | base64 > "$key.seed")
+          for list in packages/appcast-macos-*.xml; do
+            "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file "$key.seed" "$list"
+            "$RUNNER_TEMP/sparkle/bin/sign_update" --verify --ed-key-file "$key.seed" "$list"
+          done
+          rm "$key" "$key.seed"
           gh release create "$GITHUB_REF_NAME" packages/* --draft --verify-tag \
             --title "Swerve $version" --notes-file docs/release-notes.md
           # Shown only once every file is there, so no copy sees half a release.

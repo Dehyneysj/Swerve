@@ -15,8 +15,7 @@ import sys
 from email.utils import formatdate
 
 TARGETS = {
-    # /passive shows only a progress bar, so Swerve is reopened by request
-    "win-x64": (".msi", 'sparkle:os="windows" sparkle:installerArguments="/passive SWERVE_RELAUNCH=1"'),
+    "win-x64": (".msi", 'sparkle:os="windows"'),
     "macos-arm64": (".zip", 'sparkle:os="macos"'),
     "macos-x86_64": (".zip", 'sparkle:os="macos"'),
 }
@@ -46,6 +45,7 @@ def main(version, folder, notes, key, url):
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>Swerve</title>
+    <sparkle:bundleIdentifier>io.github.dehyneysj.swerve</sparkle:bundleIdentifier>
     <item>
       <title>Swerve {version}</title>
       <pubDate>{formatdate(usegmt=True)}</pubDate>

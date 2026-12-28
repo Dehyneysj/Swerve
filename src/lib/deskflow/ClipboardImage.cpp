@@ -16,6 +16,7 @@
 #include <QtEndian>
 
 #include <cstdlib>
+#include <new>
 
 namespace {
 
@@ -24,8 +25,8 @@ constexpr quint32 kBiRgb = 0;
 constexpr quint32 kBiBitfields = 3;
 
 // A small PNG can describe an enormous image, so the decoded size is capped too.
-constexpr qint64 kMaxPixels = 128LL * 1024 * 1024;
-constexpr int kMaxDecodedMegabytes = 512;
+constexpr qint64 kMaxPixels = 64LL * 1024 * 1024;
+constexpr int kMaxDecodedMegabytes = 256;
 
 // Low compression: about as small for screenshots, and several times faster.
 constexpr int kPngQuality = 80;
@@ -192,7 +193,7 @@ std::string pngToDib(const std::string &png)
     QPainter painter(&opaque);
     painter.drawImage(0, 0, image);
     painter.end();
-    image = opaque;
+    image = std::move(opaque);
   } else {
     image = image.convertToFormat(QImage::Format_RGB32);
   }
@@ -254,8 +255,12 @@ void unpack(IClipboard *clipboard, const std::string &packed)
     return;
   }
   if (clipboard->has(PNG) && !clipboard->has(Bitmap)) {
-    if (const auto dib = pngToDib(clipboard->get(PNG)); !dib.empty()) {
-      clipboard->add(Bitmap, dib);
+    try {
+      if (const auto dib = pngToDib(clipboard->get(PNG)); !dib.empty()) {
+        clipboard->add(Bitmap, dib);
+      }
+    } catch (const std::bad_alloc &) {
+      LOG_WARN("not enough memory for the received clipboard image");
     }
   }
   clipboard->close();

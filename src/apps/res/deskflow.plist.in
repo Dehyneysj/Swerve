@@ -36,6 +36,14 @@
 	<!-- Updates -->
 	<key>SUPublicEDKey</key>
 	<string>@UPDATE_PUBLIC_KEY@</string>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+	<key>SUAllowsPackageUpdates</key>
+	<false/>
 	<key>SUEnableInstallerLauncherService</key>
 	<false/>
 

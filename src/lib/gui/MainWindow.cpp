@@ -492,6 +492,9 @@ void MainWindow::openAboutDialog()
 
 void MainWindow::quitForUpdate()
 {
+  if (m_quitForUpdate) {
+    return;
+  }
   // the new version starts sharing again if this one was
   Settings::setValue(Settings::Gui::AutoStartCore, m_coreProcess.isStarted());
   Settings::save(false);

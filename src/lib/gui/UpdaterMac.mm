@@ -6,7 +6,7 @@
 
 #include "Updater.h"
 
-#include "common/Settings.h"
+#include "common/UrlConstants.h"
 
 #import <Sparkle/Sparkle.h>
 
@@ -24,7 +24,7 @@ constexpr NSTimeInterval kCheckIntervalSeconds = 60 * 60;
 
 - (nullable NSString *)feedURLStringForUpdater:(SPUUpdater *)updater
 {
-  return Settings::value(Settings::Gui::UpdateCheckUrl).toString().toNSString();
+  return kUrlUpdateCheck.toNSString();
 }
 
 - (void)updaterWillRelaunchApplication:(SPUUpdater *)updater

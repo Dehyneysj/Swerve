@@ -24,5 +24,14 @@ for code in "$1" "$1"/Contents/MacOS/* "$1"/Contents/Frameworks/*; do
     bad=1
   fi
 done
+# Our own certificate has no team either, so the programs need an exception.
+if codesign -dv "$1" 2>&1 | grep -q 'flags=.*runtime' && codesign -dv "$1" 2>&1 | grep -q 'TeamIdentifier=not set'; then
+  for program in "$1"/Contents/MacOS/*; do
+    if ! codesign -d --entitlements - --xml "$program" 2>/dev/null | grep -q disable-library-validation; then
+      echo "error: would not be allowed to load Qt: $program"
+      bad=1
+    fi
+  done
+fi
 [ "$count" -gt 0 ] || { echo "error: nothing to check in $1"; bad=1; }
 exit $bad
