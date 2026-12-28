@@ -92,6 +92,15 @@ if(WIN32)
 
 elseif(APPLE)
   if (BUILD_OSX_BUNDLE)
+    # The XPC services are only for sandboxed apps
+    install(DIRECTORY ${SPARKLE_DIR}/Sparkle.framework
+      DESTINATION ${target}.app/Contents/Frameworks
+      USE_SOURCE_PERMISSIONS
+      PATTERN "XPCServices" EXCLUDE
+      PATTERN "Headers" EXCLUDE
+      PATTERN "PrivateHeaders" EXCLUDE
+      PATTERN "Modules" EXCLUDE
+    )
     set_target_properties(${target} PROPERTIES
       INSTALL_RPATH "@loader_path/../Libraries;@loader_path/../Frameworks"
       MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/deskflow.plist"

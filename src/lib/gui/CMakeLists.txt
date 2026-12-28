@@ -10,7 +10,13 @@ if(APPLE)
   set (platform_sources
     OSXHelpers.h
     OSXHelpers.mm
+    UpdaterMac.mm
   )
+  set_source_files_properties(UpdaterMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+elseif(WIN32)
+  set(platform_sources UpdaterWindows.cpp)
+else()
+  set(platform_sources UpdaterNone.cpp)
 endif()
 
 add_library(${target} STATIC
@@ -31,8 +37,7 @@ add_library(${target} STATIC
   StyleUtils.h
   TlsUtility.cpp
   TlsUtility.h
-  VersionChecker.cpp
-  VersionChecker.h
+  Updater.h
   config/ComputerConfig.h
   config/Computer.cpp
   config/Computer.h
@@ -124,3 +129,20 @@ target_link_libraries(${target}
     net
     Qt6::Widgets
 )
+
+if(WIN32)
+  find_path(WINSPARKLE_INCLUDE_DIR winsparkle/winsparkle.h REQUIRED)
+  find_library(WINSPARKLE_LIBRARY WinSparkle REQUIRED)
+  target_include_directories(${target} PRIVATE ${WINSPARKLE_INCLUDE_DIR})
+  target_link_libraries(${target} PUBLIC ${WINSPARKLE_LIBRARY})
+elseif(APPLE)
+  include(FetchContent)
+  FetchContent_Declare(sparkle
+    URL https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-2.11.1.tar.xz
+    URL_HASH SHA256=d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98
+  )
+  FetchContent_MakeAvailable(sparkle)
+  set(SPARKLE_DIR ${sparkle_SOURCE_DIR} CACHE INTERNAL "Folder that holds Sparkle.framework")
+  target_compile_options(${target} PRIVATE "-F${SPARKLE_DIR}")
+  target_link_libraries(${target} PUBLIC "-F${SPARKLE_DIR}" "-framework Sparkle")
+endif()

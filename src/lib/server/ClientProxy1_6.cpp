@@ -8,8 +8,8 @@
 
 #include "base/Log.h"
 #include "deskflow/ClipboardChunk.h"
+#include "deskflow/ClipboardImage.h"
 #include "deskflow/ProtocolUtil.h"
-#include "deskflow/StreamChunker.h"
 #include "io/IStream.h"
 #include "server/Server.h"
 
@@ -19,7 +19,8 @@
 
 ClientProxy1_6::ClientProxy1_6(const std::string &name, deskflow::IStream *stream, Server *server, IEventQueue *events)
     : ClientProxy1_5(name, stream, server, events),
-      m_events(events)
+      m_events(events),
+      m_clipboardSender(events, this)
 {
   m_events->addHandler(EventTypes::ClipboardSending, this, [this](const auto &e) {
     ClipboardChunk::send(getStream(), e.getDataObject());
@@ -39,12 +40,16 @@ void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
     m_clipboard[id].m_dirty = false;
     Clipboard::copy(&m_clipboard[id].m_clipboard, clipboard);
 
-    std::string data = m_clipboard[id].m_clipboard.marshall();
+    m_clipboardSender.send(id, 0, m_clipboard[id].m_clipboard.marshall(), m_server->getMaximumClipboardSizeBytes());
+  }
+}
 
-    size_t size = data.size();
-    LOG_DEBUG("sending clipboard %d to \"%s\"", id, getName().c_str());
-
-    StreamChunker::sendClipboard(data, size, id, 0, m_events, this);
+void ClientProxy1_6::setClipboardDirty(ClipboardID id, bool dirty)
+{
+  ClientProxy1_5::setClipboardDirty(id, dirty);
+  // the client has something newer, so don't overwrite it
+  if (!dirty) {
+    m_clipboardSender.cancel(id);
   }
 }
 
@@ -67,7 +72,7 @@ bool ClientProxy1_6::recvClipboard()
          m_clipboardDataCached.size())
     );
     // save clipboard
-    m_clipboard[id].m_clipboard.unmarshall(m_clipboardDataCached, 0);
+    deskflow::clipboard::unpack(&m_clipboard[id].m_clipboard, m_clipboardDataCached);
     m_clipboard[id].m_sequenceNumber = seq;
     m_clipboardDataCached.clear();
     m_clipboardDataCached.shrink_to_fit();

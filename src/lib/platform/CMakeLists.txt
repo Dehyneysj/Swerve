@@ -40,6 +40,8 @@ if(WIN32)
     MSWindowsClipboardAnyTextConverter.h
     MSWindowsClipboardBitmapConverter.cpp
     MSWindowsClipboardBitmapConverter.h
+    MSWindowsClipboardPNGConverter.cpp
+    MSWindowsClipboardPNGConverter.h
     MSWindowsClipboardFacade.cpp
     MSWindowsClipboardFacade.h
     MSWindowsClipboardHTMLConverter.cpp
@@ -82,6 +84,8 @@ elseif(APPLE)
     OSXClipboardAnyTextConverter.h
     OSXClipboardBMPConverter.cpp
     OSXClipboardBMPConverter.h
+    OSXClipboardPNGConverter.cpp
+    OSXClipboardPNGConverter.h
     OSXClipboardHTMLConverter.cpp
     OSXClipboardHTMLConverter.h
     OSXClipboardTextConverter.cpp

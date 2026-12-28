@@ -7,6 +7,7 @@
 #pragma once
 
 #include "deskflow/ClipboardChunk.h"
+#include "deskflow/ClipboardSender.h"
 #include "server/ClientProxy1_5.h"
 
 #include <string>
@@ -22,10 +23,12 @@ public:
   ~ClientProxy1_6() override;
 
   void setClipboard(ClipboardID id, const IClipboard *clipboard) override;
+  void setClipboardDirty(ClipboardID id, bool dirty) override;
   bool recvClipboard() override;
 
 private:
   IEventQueue *m_events;
   std::string m_clipboardDataCached;
   ClipboardChunkAssemblyState m_clipboardChunkState;
+  ClipboardSender m_clipboardSender;
 };

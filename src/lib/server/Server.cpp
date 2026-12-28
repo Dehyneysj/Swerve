@@ -502,10 +502,6 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
     if (m_enableClipboard) {
       // send the clipboard data to new active computer
       for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-        // Hackity hackity hack
-        if (m_clipboards[id].m_clipboard.marshall().size() > (m_maximumClipboardSize * 1024)) {
-          continue;
-        }
         m_active->setClipboard(id, &m_clipboards[id].m_clipboard);
       }
     }
@@ -1456,18 +1452,16 @@ void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, u
     return;
   }
 
-  // should be the expected client
-  assert(sender == m_clients.find(clipboard.m_clipboardOwner)->second);
+  // ignore data from a computer that has since lost the clipboard to another
+  if (getName(sender) != clipboard.m_clipboardOwner) {
+    LOG_INFO("ignored late update of clipboard %d from \"%s\"", id, getName(sender).c_str());
+    return;
+  }
 
   // get data
   sender->getClipboard(id, &clipboard.m_clipboard);
 
   std::string data = clipboard.m_clipboard.marshall();
-  if (data.size() > m_maximumClipboardSize * 1024) {
-    LOG_WARN("not sending clipboard data, exceeds limit: %i KB", m_maximumClipboardSize);
-    return;
-  }
-
   // ignore if data hasn't changed
   if (data == clipboard.m_clipboardData) {
     LOG_DEBUG("ignored computer \"%s\" update of clipboard %d (unchanged)", clipboard.m_clipboardOwner.c_str(), id);

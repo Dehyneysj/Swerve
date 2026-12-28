@@ -33,6 +33,12 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 
+	<!-- Updates -->
+	<key>SUPublicEDKey</key>
+	<string>@UPDATE_PUBLIC_KEY@</string>
+	<key>SUEnableInstallerLauncherService</key>
+	<false/>
+
 	<!-- Prevent macOS from terminating during memory pressure -->
 	<key>NSSupportsAutomaticTermination</key>
 	<false/>

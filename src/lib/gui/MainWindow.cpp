@@ -72,6 +72,7 @@ MainWindow::MainWindow()
       m_menuView{new QMenu(this)},
       m_menuHelp{new QMenu(this)},
       m_actionAbout{new QAction(this)},
+      m_actionCheckUpdates{new QAction(this)},
       m_actionMinimize{new QAction(this)},
       m_actionTrayMinimize{new QAction(this)},
       m_actionQuit{new QAction(this)},
@@ -128,6 +129,9 @@ MainWindow::MainWindow()
 
   m_actionShowHelp->setIcon(QIcon::fromTheme(QStringLiteral("question")));
   m_actionShowHelp->setMenuRole(QAction::NoRole);
+
+  m_actionCheckUpdates->setMenuRole(QAction::ApplicationSpecificRole);
+  m_actionCheckUpdates->setVisible(Updater::isSupported());
   m_actionShowHelp->setShortcut(QKeySequence::HelpContents);
 
   // Setup the Instance Checking
@@ -167,7 +171,7 @@ MainWindow::MainWindow()
 
 #ifdef Q_OS_MACOS
   // Route native quits (Cmd+Q / Apple menu Quit / Dock "Quit") to the usual close-to-tray decision instead.
-  installQuitHandler([this] { return !maybeHideToTray(); });
+  installQuitHandler([this] { return m_quitForUpdate || !maybeHideToTray(); });
 #endif
 }
 MainWindow::~MainWindow()
@@ -209,7 +213,15 @@ void MainWindow::setupControls()
   ui->btnConfigureServer->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
   ui->btnConfigureClient->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
 
-  if (Settings::value(Settings::Core::LastVersion).toString() != kVersion) {
+  if (const auto lastVersion = Settings::value(Settings::Core::LastVersion).toString(); lastVersion != kVersion) {
+    // 0.1 saved its default of 3 MB, which is too small for most images
+    if (lastVersion.startsWith(QStringLiteral("0.1.")) && Settings::value(Settings::Server::ClipboardSize).toInt() == 3) {
+      Settings::setValue(Settings::Server::ClipboardSize, Settings::defaultValue(Settings::Server::ClipboardSize));
+    }
+    // 0.1 saved an answer about update checks, but had nowhere to check
+    if (lastVersion.startsWith(QStringLiteral("0.1."))) {
+      Settings::setValue(Settings::Gui::AutoUpdateCheck, true);
+    }
     Settings::setValue(Settings::Core::LastVersion, kVersion);
   }
 
@@ -306,8 +318,8 @@ void MainWindow::connectSlots()
   connect(m_logDock->toggleViewAction(), &QAction::toggled, this, &MainWindow::toggleLogVisible);
 
   connect(m_statusBar, &StatusBar::requestShowMyFingerprints, this, &MainWindow::showMyFingerprint);
-  connect(m_statusBar, &StatusBar::requestUpdateVersion, this, &MainWindow::openGetNewVersionUrl);
-  connect(&m_versionChecker, &VersionChecker::updateFound, m_statusBar, &StatusBar::updateFound);
+  connect(m_actionCheckUpdates, &QAction::triggered, &m_updater, &Updater::checkNow);
+  connect(&m_updater, &Updater::quitRequested, this, &MainWindow::quitForUpdate);
 
   connect(m_guiDupeChecker, &QLocalServer::newConnection, this, &MainWindow::showAndActivate);
 
@@ -448,7 +460,7 @@ void MainWindow::clearSettings()
   m_networkMonitor->stopMonitoring();
 
   disconnect(&m_coreProcess, nullptr, this, nullptr);
-  disconnect(&m_versionChecker, nullptr, this, nullptr);
+  disconnect(&m_updater, nullptr, this, nullptr);
   disconnect(m_guiDupeChecker, nullptr, this, nullptr);
   disconnect(m_trayIcon, nullptr, this, nullptr);
   disconnect(m_logDock->toggleViewAction(), nullptr, this, nullptr);
@@ -478,9 +490,21 @@ void MainWindow::openAboutDialog()
   about.exec();
 }
 
-void MainWindow::openGetNewVersionUrl() const
+void MainWindow::quitForUpdate()
 {
-  QDesktopServices::openUrl(QUrl(kUrlDownload));
+  // the new version starts sharing again if this one was
+  Settings::setValue(Settings::Gui::AutoStartCore, m_coreProcess.isStarted());
+  Settings::save(false);
+  m_quitForUpdate = true;
+
+  // Sparkle quits the app by itself on macOS
+  if (!deskflow::platform::isMac()) {
+    // a dialog left open would keep the app running
+    if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+      dialog->reject();
+    }
+    close();
+  }
 }
 
 void MainWindow::openSettings()
@@ -493,6 +517,7 @@ void MainWindow::openSettings()
     disconnect(&dialog, &SettingsDialog::requestRemoveAllSettings, nullptr, nullptr);
 
     applyConfig();
+    m_updater.setAutomaticChecks(Settings::value(Settings::Gui::AutoUpdateCheck).toBool());
 
     if (m_coreProcess.isStarted()) {
       m_coreProcess.restart();
@@ -657,15 +682,7 @@ void MainWindow::open()
   const auto kCriticalDialogDelay = 100;
   QTimer::singleShot(kCriticalDialogDelay, this, &messages::raiseCriticalDialog);
 
-  if (!Settings::value(Settings::Gui::AutoUpdateCheck).isValid()) {
-    Settings::setValue(Settings::Gui::AutoUpdateCheck, messages::showUpdateCheckOption(this));
-  }
-
-  if (Settings::value(Settings::Gui::AutoUpdateCheck).toBool()) {
-    m_versionChecker.checkLatest();
-  } else {
-    qDebug() << "skipping check for new version, disabled";
-  }
+  m_updater.start(Settings::value(Settings::Gui::AutoUpdateCheck).toBool());
 
   if (Settings::value(Settings::Gui::AutoStartCore).toBool()) {
     startCore();
@@ -686,6 +703,7 @@ void MainWindow::createMenuBar()
 
   m_menuView->addAction(m_logDock->toggleViewAction());
 
+  m_menuHelp->addAction(m_actionCheckUpdates);
   m_menuHelp->addAction(m_actionAbout);
   m_menuHelp->addAction(m_actionShowHelp);
 
@@ -703,7 +721,7 @@ void MainWindow::setupTrayIcon()
   auto trayMenu = new QMenu(this);
   trayMenu->addActions(
       {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionTrayMinimize, m_actionRestore,
-       m_actionTrayQuit}
+       m_actionCheckUpdates, m_actionTrayQuit}
   );
   trayMenu->insertSeparator(m_actionTrayMinimize);
   trayMenu->insertSeparator(m_actionTrayQuit);
@@ -1131,6 +1149,7 @@ void MainWindow::updateText()
   m_actionAbout->setText(tr("About %1...").arg(kAppName));
 
   m_actionShowHelp->setText(tr("View &Help"));
+  m_actionCheckUpdates->setText(tr("Check for &Updates..."));
 
   //: start / restart core shortcut
   m_actionStartCore->setShortcut(QKeySequence(tr("Ctrl+S")));

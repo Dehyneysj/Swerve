@@ -15,7 +15,7 @@
 #include <QSystemTrayIcon>
 #include <QUrl>
 
-#include "VersionChecker.h"
+#include "Updater.h"
 #include "config/ServerConfig.h"
 #include "gui/core/CoreProcess.h"
 #include "gui/core/NetworkMonitor.h"
@@ -96,7 +96,7 @@ private:
 
   void clearSettings();
   void openAboutDialog();
-  void openGetNewVersionUrl() const;
+  void quitForUpdate();
   void openSettings();
   void startCore();
   void stopCore();
@@ -167,7 +167,8 @@ private:
   inline static const auto m_guiSocketName = QStringLiteral("swerve-gui");
   inline static const auto m_nameRegEx = QRegularExpression(QStringLiteral("^[\\w\\-_\\.]{0,255}$"));
 
-  VersionChecker m_versionChecker;
+  Updater m_updater;
+  bool m_quitForUpdate = false;
   bool m_secureSocket = false;
   bool m_saveOnExit = true;
   bool m_clientErrorVisible = false;
@@ -194,6 +195,7 @@ private:
 
   // Window Actions
   QAction *m_actionAbout = nullptr;
+  QAction *m_actionCheckUpdates = nullptr;
   QAction *m_actionMinimize = nullptr;
   QAction *m_actionTrayMinimize = nullptr;
   QAction *m_actionQuit = nullptr;

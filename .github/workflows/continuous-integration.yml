@@ -71,9 +71,34 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/swerve-v* ]]; then label=${GITHUB_REF#refs/tags/swerve-v}; fi
           echo "VERSION_LABEL=$label" >> "$GITHUB_ENV"
 
+      # Our own certificate, so macOS sees every version as the same app. It is
+      # kept in a secret; without it the build is signed ad hoc.
+      - name: Load Mac signing certificate
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          [ -n "$MAC_CERT_P12" ] || { echo "no certificate, signing ad hoc"; exit 0; }
+          keychain=$RUNNER_TEMP/swerve.keychain-db
+          p12=$RUNNER_TEMP/swerve.p12
+          pass=$(uuidgen)
+          base64 --decode <<<"$MAC_CERT_P12" > "$p12"
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security import "$p12" -k "$keychain" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          id=$(security find-identity -p codesigning "$keychain" | awk '/Swerve/ {print $2; exit}')
+          [ -n "$id" ] || { echo "the certificate has no usable identity"; exit 1; }
+          echo "MAC_SIGN_IDENTITY=$id" >> "$GITHUB_ENV"
+
       # Uses each system's own shell: bash would eat the backslashes in Windows paths.
       - name: Configure
-        run: cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_TESTS=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=ON ${{ matrix.target.config-args }} ${{ steps.get-deps.outputs.vcpkg-cmake-config }} -DPACKAGE_VERSION_LABEL="${{ env.VERSION_LABEL }}"
+        run: cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_TESTS=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=ON ${{ matrix.target.config-args }} ${{ steps.get-deps.outputs.vcpkg-cmake-config }} -DPACKAGE_VERSION_LABEL="${{ env.VERSION_LABEL }}" -DMAC_SIGN_IDENTITY="${{ env.MAC_SIGN_IDENTITY }}"
 
       - name: Build
         shell: bash
@@ -98,6 +123,16 @@ jobs:
       - name: Test package
         uses: ./.github/actions/test-package
 
+      # Updates use a zip of the app exactly as it is in the tested disk image.
+      - name: Make Mac update package
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dmg=$(ls build/swerve-*.dmg | head -1)
+          echo "Y" | hdiutil attach "$dmg" -nobrowse -mountpoint /tmp/swerve-update > /dev/null
+          ditto -c -k --sequesterRsrc --keepParent /tmp/swerve-update/Swerve.app "${dmg%.dmg}.zip"
+          hdiutil detach /tmp/swerve-update
+
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
@@ -107,3 +142,42 @@ jobs:
             build/swerve-*.zip
             build/swerve-*.dmg
           if-no-files-found: error
+
+  # A tag such as swerve-v0.2.0 publishes a release, which installed copies then offer.
+  release:
+    if: startsWith(github.ref, 'refs/tags/swerve-v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download packages
+        uses: actions/download-artifact@v7
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Sign and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          version=${GITHUB_REF_NAME#swerve-v}
+          key=$RUNNER_TEMP/update-key.pem
+          (umask 077; printf '%s\n' "$UPDATE_KEY" > "$key")
+
+          # The key must match the one built into the app, or no copy could update.
+          public=$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | base64)
+          grep -qF "set(UPDATE_PUBLIC_KEY \"$public\")" CMakeLists.txt
+
+          python3 .github/scripts/make-appcasts.py "$version" packages docs/release-notes.md "$key" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          rm "$key"
+          gh release create "$GITHUB_REF_NAME" packages/* --draft --verify-tag \
+            --title "Swerve $version" --notes-file docs/release-notes.md
+          # Shown only once every file is there, so no copy sees half a release.
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

@@ -105,6 +105,9 @@ set(CMAKE_PROJECT_COPYRIGHT "(C) 2024-2026 Deskflow Devs")
 set(CMAKE_PROJECT_CONTACT "${CMAKE_PROJECT_PROPER_NAME} <https://github.com/Dehyneysj/Swerve>")
 set(CMAKE_PROJECT_REV_FQDN "io.github.dehyneysj.swerve")
 
+# Updates are signed with a private key that is not in this repository
+set(UPDATE_PUBLIC_KEY "oqiFK5HVHdRynl6c+kYHSs1sR7tIgu8Q9fBKkpHFvSc=")
+
 #Unset the vars used in the project call
 unset(DESKFLOW_VERSION_MAJOR)
 unset(DESKFLOW_VERSION_MINOR)
@@ -133,6 +136,13 @@ if (WIN32)
   endif()
 else()
   set (BUILD_ARCHITECTURE ${CMAKE_SYSTEM_PROCESSOR})
+endif()
+
+# Names the update list this build reads, so it only sees its own packages
+if(WIN32)
+  set(UPDATE_TARGET "win-${BUILD_ARCHITECTURE}")
+elseif(APPLE)
+  set(UPDATE_TARGET "macos-${BUILD_ARCHITECTURE}")
 endif()
 
 if (MSVC)

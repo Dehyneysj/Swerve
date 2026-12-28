@@ -13,11 +13,11 @@
 #include "client/Client.h"
 #include "deskflow/Clipboard.h"
 #include "deskflow/ClipboardChunk.h"
+#include "deskflow/ClipboardImage.h"
 #include "deskflow/DeskflowException.h"
 #include "deskflow/OptionTypes.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
-#include "deskflow/StreamChunker.h"
 #include "io/IStream.h"
 
 #include <cstring>
@@ -29,7 +29,8 @@
 ServerProxy::ServerProxy(Client *client, deskflow::IStream *stream, IEventQueue *events)
     : m_client(client),
       m_stream(stream),
-      m_events(events)
+      m_events(events),
+      m_clipboardSender(events, this)
 {
   assert(m_client != nullptr);
   assert(m_stream != nullptr);
@@ -364,10 +365,7 @@ bool ServerProxy::onGrabClipboard(ClipboardID id)
 
 void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard)
 {
-  std::string data = IClipboard::marshall(clipboard);
-  LOG_DEBUG("sending clipboard %d seqnum=%d", id, m_seqNum);
-
-  StreamChunker::sendClipboard(data, data.size(), id, m_seqNum, m_events, this);
+  m_clipboardSender.send(id, m_seqNum, IClipboard::marshall(clipboard), m_client->getMaximumClipboardReceiveSizeBytes());
 }
 
 void ServerProxy::flushCompressedMouse()
@@ -546,7 +544,7 @@ void ServerProxy::setClipboard()
 
     // forward
     Clipboard clipboard;
-    clipboard.unmarshall(m_clipboardDataCached, 0);
+    deskflow::clipboard::unpack(&clipboard, m_clipboardDataCached);
     m_client->setClipboard(id, &clipboard);
     m_clipboardDataCached.clear();
     m_clipboardDataCached.shrink_to_fit();

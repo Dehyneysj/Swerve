@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "common/VersionInfo.h"
+
 #include <QString>
 
 // important: this is used for settings paths on some platforms,
@@ -17,7 +19,7 @@ const auto kUrlApp = QStringLiteral("https://github.com/Dehyneysj/Swerve");
 const auto kUrlHelp = QStringLiteral("%1#help").arg(kUrlApp);
 const auto kUrlDownload = QStringLiteral("%1/releases").arg(kUrlApp);
 const auto kUrlWiki = QStringLiteral("%1#readme").arg(kUrlApp);
-const auto kUrlUpdateCheck = QString();
+const auto kUrlUpdateCheck = QStringLiteral("%1/latest/download/appcast-%2.xml").arg(kUrlDownload, kUpdateTarget);
 
 #if defined(Q_OS_LINUX)
 const auto kUrlGnomeTrayFix = QStringLiteral("https://extensions.gnome.org/extension/615/appindicator-support/");

@@ -82,7 +82,14 @@
       Impersonate="yes"
       Return="asyncNoWait" />
 
+    <!-- An update shows no final page, so it asks for Swerve to be opened again. -->
+    <Property Id="SWERVE_RELAUNCH" Secure="yes" />
+
     <InstallExecuteSequence>
+      <Custom
+        Action="RunSwerve"
+        After="InstallFinalize"
+        Condition="SWERVE_RELAUNCH = 1 AND NOT REMOVE" />
       <Custom
         Action="CheckVCRedist"
         Before="InstallInitialize"
